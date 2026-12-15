@@ -3,9 +3,11 @@ package com.grand.launcher.activity;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
@@ -50,18 +52,27 @@ public class LoaderActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progressBar);
         progressBarInstall = findViewById(R.id.progressBarInstall);
 
-        if (hasStoragePermission()) {
-            startDownload();
-        } else {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
-        }
+        checkAllFilesAccess();
     }
 
-    private boolean hasStoragePermission() {
-        if (Build.VERSION.SDK_INT < 23) return true;
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                == PackageManager.PERMISSION_GRANTED;
+    private void checkAllFilesAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                Toast.makeText(this, "Разрешите доступ ко всем файлам для загрузки кэша", Toast.LENGTH_LONG).show();
+                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                intent.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+                return;
+            }
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
+                return;
+            }
+        }
+        startDownload();
     }
 
     @Override
@@ -76,11 +87,15 @@ public class LoaderActivity extends AppCompatActivity {
         }
     }
 
-    private void startDownload() {
-        download(Config.FILES_URL);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) {
+            startDownload();
+        }
     }
 
-    private void download(final String link) {
+    private void startDownload() {
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -92,7 +107,7 @@ public class LoaderActivity extends AppCompatActivity {
                         zip.getParentFile().mkdirs();
                     }
 
-                    URLConnection conn = new URL(link).openConnection();
+                    URLConnection conn = new URL(Config.FILES_URL).openConnection();
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(15000);
                     conn.connect();
