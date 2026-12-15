@@ -30,6 +30,15 @@ jobs:
           distribution: temurin
           java-version: 11
 
+      - name: Install Gradle 7.5.1
+        run: |
+          wget -q https://services.gradle.org/distributions/gradle-7.5.1-bin.zip
+          unzip -q gradle-7.5.1-bin.zip
+          echo "$PWD/gradle-7.5.1/bin" >> $GITHUB_PATH
+
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --gradle-version 7.5.1
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
