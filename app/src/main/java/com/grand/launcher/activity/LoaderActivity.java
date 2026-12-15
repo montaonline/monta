@@ -10,13 +10,17 @@ import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+
 import com.grand.game.R;
 import com.grand.game.core.Config;
+
 import net.lingala.zip4j.core.ZipFile;
 import net.lingala.zip4j.exception.ZipException;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -24,6 +28,7 @@ import java.net.URL;
 import java.net.URLConnection;
 
 public class LoaderActivity extends AppCompatActivity {
+
     private final String path_zip = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) + "/game.zip";
     ProgressBar progressBar, progressBarInstall;
     TextView textView6, textView7, textview5;
@@ -116,7 +121,13 @@ public class LoaderActivity extends AppCompatActivity {
         try {
             new ZipFile(path_zip).extractAll(String.valueOf(Environment.getExternalStorageDirectory()));
             new File(path_zip).delete();
-        } catch (ZipException e) {
+
+            // СОЗДАЁМ МАРКЕР, ЧТО КЭШ УСПЕШНО РАСПАКОВАН
+            File marker = new File(Config.GAME_PATH, ".monta_ready");
+            if (marker.getParentFile() != null) marker.getParentFile().mkdirs();
+            marker.createNewFile();
+
+        } catch (Exception e) {
             e.printStackTrace();
         }
         startActivity(new Intent(this, com.grand.game.core.GTASA.class));
