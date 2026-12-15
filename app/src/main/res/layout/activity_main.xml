@@ -87,24 +87,22 @@
         android:inputType="text"
         android:textColor="#FFFFFF"
         android:textColorHint="#80FFFFFF"
-        android:visibility="visible"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <ImageButton
-        android:id="@id/ib_info"
+        android:id="@+id/ib_info"
         android:layout_width="38dp"
         android:layout_height="38dp"
         android:background="@drawable/btn_monta_shop"
         android:src="@android:drawable/ic_dialog_info"
-        android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="@id/edittextname"
         app:layout_constraintStart_toEndOf="@id/edittextname"
         app:layout_constraintTop_toTopOf="@id/edittextname" />
 
     <TextView
-        android:id="@id/text_view_info_about_nickname"
+        android:id="@+id/text_view_info_about_nickname"
         android:layout_width="231dp"
         android:layout_height="94dp"
         android:layout_marginTop="8dp"
@@ -126,7 +124,7 @@
         android:layout_marginBottom="40dp"
         android:background="@drawable/btn_monta_shop"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/button_play"
+        app:layout_constraintEnd_toStartOf="@id/button_play"
         app:layout_constraintStart_toStartOf="parent" />
 
     <TextView
@@ -158,7 +156,7 @@
         app:layout_constraintStart_toStartOf="parent" />
 
     <ProgressBar
-        android:id="@id/progress_bar"
+        android:id="@+id/progress_bar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:indeterminate="true"
@@ -167,5 +165,4 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
 </androidx.constraintlayout.widget.ConstraintLayout>
