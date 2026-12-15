@@ -10,7 +10,9 @@ import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -19,7 +21,6 @@ import com.grand.game.R;
 import com.grand.game.core.Config;
 
 import net.lingala.zip4j.core.ZipFile;
-import net.lingala.zip4j.exception.ZipException;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -29,9 +30,13 @@ import java.net.URLConnection;
 
 public class LoaderActivity extends AppCompatActivity {
 
-    private final String path_zip = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) + "/game.zip";
+    private final String path_zip =
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) + "/game.zip";
+
     ProgressBar progressBar, progressBarInstall;
     TextView textView6, textView7, textview5;
+
+    private static final int REQ_STORAGE = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,16 +50,34 @@ public class LoaderActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progressBar);
         progressBarInstall = findViewById(R.id.progressBarInstall);
 
-        requestStoragePermission();
-        download(Config.FILES_URL);
+        if (hasStoragePermission()) {
+            startDownload();
+        } else {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
+        }
     }
 
-    private void requestStoragePermission() {
-        if (Build.VERSION.SDK_INT >= 23) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+    private boolean hasStoragePermission() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_STORAGE) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startDownload();
+            } else {
+                Toast.makeText(this, "Нужно разрешение на запись", Toast.LENGTH_LONG).show();
             }
         }
+    }
+
+    private void startDownload() {
+        download(Config.FILES_URL);
     }
 
     private void download(final String link) {
@@ -68,17 +91,24 @@ public class LoaderActivity extends AppCompatActivity {
                     if (zip.getParentFile() != null && !zip.getParentFile().exists()) {
                         zip.getParentFile().mkdirs();
                     }
-                    file = new FileOutputStream(zip);
+
                     URLConnection conn = new URL(link).openConnection();
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(15000);
                     conn.connect();
+
                     int length = conn.getContentLength();
                     in = conn.getInputStream();
-                    byte[] data = new byte[4096];
-                    int chet = 0, read;
-                    while ((read = in.read(data, 0, 4096)) != -1) {
+                    file = new FileOutputStream(zip);
+
+                    byte[] data = new byte[8192];
+                    long chet = 0;
+                    int read;
+                    while ((read = in.read(data)) != -1) {
                         chet += read;
                         file.write(data, 0, read);
-                        final int fc = chet, fl = length;
+                        final long fc = chet;
+                        final int fl = length;
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
@@ -86,35 +116,52 @@ public class LoaderActivity extends AppCompatActivity {
                             }
                         });
                     }
+
+                    file.flush();
                     file.close();
                     in.close();
+
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            textview5.setText("Распаковка файлов игры...");
+                            progressBar.setVisibility(View.VISIBLE);
+                            progressBarInstall.setVisibility(View.INVISIBLE);
+                        }
+                    });
+
+                    unzip();
+
                 } catch (Exception e) {
                     Log.e("Downn", "Ошибка " + e);
                     try {
                         if (file != null) file.close();
                         if (in != null) in.close();
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) {}
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            Toast.makeText(LoaderActivity.this, "Ошибка загрузки кэша", Toast.LENGTH_LONG).show();
+                        }
+                    });
                 }
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        textview5.setText("Распаковка файлов игры...");
-                        progressBar.setVisibility(View.VISIBLE);
-                        progressBarInstall.setVisibility(View.INVISIBLE);
-                    }
-                });
-                unzip();
             }
         }).start();
     }
 
-    private void updateProgress(int downloaded, int total) {
-        int d = downloaded / 1048576, t = total / 1048576;
-        textView7.setText(d + " MB из " + t + " MB");
-        int p = t > 0 ? (d * 100) / t : 0;
-        textView6.setText(p + "%");
-        progressBarInstall.setProgress(p);
+    private void updateProgress(long downloaded, int total) {
+        if (total > 0) {
+            long dMb = downloaded / 1048576L;
+            long tMb = total / 1048576L;
+            int percent = (int) ((downloaded * 100L) / total);
+            textView7.setText(dMb + " MB из " + tMb + " MB");
+            textView6.setText(percent + "%");
+            progressBarInstall.setProgress(percent);
+        } else {
+            long dMb = downloaded / 1048576L;
+            textView7.setText(dMb + " MB");
+            textView6.setText("...");
+        }
     }
 
     private void unzip() {
@@ -122,7 +169,6 @@ public class LoaderActivity extends AppCompatActivity {
             new ZipFile(path_zip).extractAll(String.valueOf(Environment.getExternalStorageDirectory()));
             new File(path_zip).delete();
 
-            // СОЗДАЁМ МАРКЕР, ЧТО КЭШ УСПЕШНО РАСПАКОВАН
             File marker = new File(Config.GAME_PATH, ".monta_ready");
             if (marker.getParentFile() != null) marker.getParentFile().mkdirs();
             marker.createNewFile();
