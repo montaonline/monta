@@ -1,23 +1,14 @@
 package com.grand.launcher.activity;
 
-import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
-import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 
 import com.grand.game.R;
 import com.grand.game.core.Config;
@@ -32,13 +23,12 @@ import java.net.URLConnection;
 
 public class LoaderActivity extends AppCompatActivity {
 
-    private final String path_zip =
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) + "/game.zip";
+    private final String path_zip = getExternalFilesDir(null) + "/game.zip";
 
     ProgressBar progressBar, progressBarInstall;
     TextView textView6, textView7, textview5;
 
-    private static final int REQ_STORAGE = 1;
+    private boolean started = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,60 +42,22 @@ public class LoaderActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progressBar);
         progressBarInstall = findViewById(R.id.progressBarInstall);
 
-        checkAllFilesAccess();
+        startDownloadOnce();
     }
 
-    private void checkAllFilesAccess() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (!Environment.isExternalStorageManager()) {
-                Toast.makeText(this, "Разрешите доступ ко всем файлам для загрузки кэша", Toast.LENGTH_LONG).show();
-                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                intent.setData(Uri.parse("package:" + getPackageName()));
-                startActivity(intent);
-                return;
-            }
-        } else if (Build.VERSION.SDK_INT >= 23) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this,
-                        new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
-                return;
-            }
-        }
-        startDownload();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_STORAGE) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                startDownload();
-            } else {
-                Toast.makeText(this, "Нужно разрешение на запись", Toast.LENGTH_LONG).show();
-            }
-        }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) {
-            startDownload();
-        }
-    }
-
-    private void startDownload() {
+    private void startDownloadOnce() {
+        if (started) return;
+        started = true;
         new Thread(new Runnable() {
             @Override
             public void run() {
                 FileOutputStream file = null;
                 InputStream in = null;
                 try {
+                    File dir = getExternalFilesDir(null);
+                    if (dir != null && !dir.exists()) dir.mkdirs();
                     File zip = new File(path_zip);
-                    if (zip.getParentFile() != null && !zip.getParentFile().exists()) {
-                        zip.getParentFile().mkdirs();
-                    }
+                    file = new FileOutputStream(zip);
 
                     URLConnection conn = new URL(Config.FILES_URL).openConnection();
                     conn.setConnectTimeout(15000);
@@ -114,7 +66,6 @@ public class LoaderActivity extends AppCompatActivity {
 
                     int length = conn.getContentLength();
                     in = conn.getInputStream();
-                    file = new FileOutputStream(zip);
 
                     byte[] data = new byte[8192];
                     long chet = 0;
@@ -181,11 +132,10 @@ public class LoaderActivity extends AppCompatActivity {
 
     private void unzip() {
         try {
-            new ZipFile(path_zip).extractAll(String.valueOf(Environment.getExternalStorageDirectory()));
+            new ZipFile(path_zip).extractAll(getExternalFilesDir(null).getAbsolutePath());
             new File(path_zip).delete();
 
-            File marker = new File(Config.GAME_PATH, ".monta_ready");
-            if (marker.getParentFile() != null) marker.getParentFile().mkdirs();
+            File marker = new File(getExternalFilesDir(null), ".monta_ready");
             marker.createNewFile();
 
         } catch (Exception e) {
