@@ -1,5 +1,7 @@
 package com.grand.launcher.activity;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -28,11 +30,11 @@ public class ServerActivity extends AppCompatActivity {
         play.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Toast.makeText(ServerActivity.this, "Подключение к MONTA...", Toast.LENGTH_SHORT).show();
                 if (isCacheReady()) {
+                    Toast.makeText(ServerActivity.this, "Подключение к MONTA...", Toast.LENGTH_SHORT).show();
                     startActivity(new Intent(ServerActivity.this, com.grand.game.core.GTASA.class));
                 } else {
-                    startActivity(new Intent(ServerActivity.this, LoaderActivity.class));
+                    showCacheMissingDialog();
                 }
             }
         });
@@ -51,5 +53,21 @@ public class ServerActivity extends AppCompatActivity {
 
         File cinfo = new File(Config.GAME_PATH + "/CINFO.BIN");
         return cinfo.exists();
+    }
+
+    private void showCacheMissingDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Кэш игры не найден")
+                .setMessage("Скачайте архив с кэшем и распакуйте его в папку:\n\n" +
+                        Config.GAME_PATH + "\n\n" +
+                        "После распаковки внутри должны быть папки: anim, audio, data, models, SAMP, texdb, Textures, videos и файл CINFO.BIN.\n\n" +
+                        "Затем снова нажмите «Играть».")
+                .setPositiveButton("Понятно", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                    }
+                })
+                .show();
     }
 }
