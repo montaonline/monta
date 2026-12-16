@@ -46,8 +46,10 @@ public class ServerActivity extends AppCompatActivity {
     }
 
     private boolean isCacheReady() {
-        // проверяем маркер, который создаёт LoaderActivity после распаковки
-        File marker = new File(Config.GAME_PATH, ".monta_ready");
-        return marker.exists();
+        File gta = new File(Config.GAME_PATH + "/texdb/gta3.img");
+        if (gta.exists()) return true;
+
+        File cinfo = new File(Config.GAME_PATH + "/CINFO.BIN");
+        return cinfo.exists();
     }
 }
