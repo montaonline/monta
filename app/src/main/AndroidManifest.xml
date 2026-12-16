@@ -30,7 +30,6 @@
         <activity android:name="com.grand.launcher.activity.AuthActivit" android:exported="true" android:screenOrientation="landscape" />
         <activity android:name="com.grand.launcher.activity.MainActivity" android:exported="true" android:screenOrientation="landscape" />
         <activity android:name="com.grand.launcher.activity.ServerActivity" android:exported="true" android:screenOrientation="landscape" />
-        <activity android:name="com.grand.launcher.activity.LoaderActivity" android:exported="true" android:screenOrientation="landscape" />
         <activity android:name="com.grand.launcher.activity.SettingsActivity" android:exported="true" android:screenOrientation="landscape" />
         <activity android:name="com.grand.game.core.GTASA" android:exported="true" android:screenOrientation="landscape" />
     </application>
