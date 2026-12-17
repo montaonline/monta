@@ -1,11 +1,29 @@
 package com.grand.game.core;
 
 import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
+import com.wardrumstudios.utils.WarMedia;
 
-public class GTASA extends AppCompatActivity {
+public class GTASA extends WarMedia {
+    public static GTASA gtasaSelf = null;
+    private boolean once = false;
+
+    static {
+        try {
+            System.loadLibrary("ImmEmulatorJ");
+        } catch (ExceptionInInitializerError | UnsatisfiedLinkError e) {
+        }
+        System.loadLibrary("GTASA");
+        System.loadLibrary("samp");
+    }
+
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    public void onCreate(Bundle bundle) {
+        if (!once) {
+            once = true;
+        }
+        gtasaSelf = this;
+        wantsMultitouch = true;
+        wantsAccelerometer = true;
+        super.onCreate(bundle);
     }
 }
