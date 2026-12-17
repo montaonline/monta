@@ -2,7 +2,7 @@ package com.grand.game.core;
 
 public class Config {
 
-    public static final String GAME_PATH = "/storage/emulated/0/Android/data/com.monta.launcher/files";
+    public static final String GAME_PATH = "/storage/emulated/0/MontaCache";
 
     public static final String SERVER_IP = "80.242.59.112";
     public static final int SERVER_PORT = 5933;
