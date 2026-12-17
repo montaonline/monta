@@ -24,7 +24,6 @@ public class ServerActivity extends AppCompatActivity {
         setContentView(R.layout.activity_server);
         setTitle("Monta Launcher");
 
-        // создаём папку, если её нет
         File dir = new File(Config.GAME_PATH);
         if (!dir.exists()) {
             dir.mkdirs();
